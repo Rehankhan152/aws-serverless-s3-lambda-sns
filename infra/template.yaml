@@ -1,0 +1,33 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Event-driven workflow with S3, Lambda & SNS
+
+Resources:
+  EventBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "event-driven-bucket-${AWS::AccountId}"
+
+  NotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: EventNotificationTopic
+
+  S3LambdaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: S3EventProcessor
+      Handler: handler.lambda_handler
+      Runtime: python3.11
+      CodeUri: ../lambda/
+      MemorySize: 128
+      Timeout: 30
+      Environment:
+        Variables:
+          SNS_TOPIC_ARN: !Ref NotificationTopic
+      Events:
+        S3UploadEvent:
+          Type: S3
+          Properties:
+            Bucket: !Ref EventBucket
+            Events: s3:ObjectCreated:*
